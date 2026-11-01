@@ -29,13 +29,16 @@ echo "Adapter: output/multi_seed/llama-8b/seed_42/final"
 echo "Test data: data/test"
 echo "Output: output/ablation_heads/ablation_results.json"
 
+# Remove existing results to force re-run with updated control count
+rm -f output/ablation_heads/ablation_results.json
+
 python scripts/eval_causal_ablation.py \
     --adapter-path output/multi_seed/llama-8b/seed_42/final \
     --test-data data/test \
     --output-dir output/ablation_heads \
     --max-samples 500 \
     --batch-size 16 \
-    --n-random-controls 5 \
+    --n-random-controls 50 \
     --seed 42
 
 echo "Causal head ablation complete."
