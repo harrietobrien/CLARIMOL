@@ -13,6 +13,11 @@ from clarimol.data.fragment_assembly import FragmentAssembly
 from clarimol.data.stereocenter import Stereocenter
 from clarimol.data.atom_degree import AtomDegree
 from clarimol.data.topological_distance import TopologicalDistance
+from clarimol.data.molecular_formula import MolecularFormula
+from clarimol.data.rotatable_bonds import RotatableBonds
+from clarimol.data.hbond_donors import HBondDonors
+from clarimol.data.max_atom_degree import MaxAtomDegree
+from clarimol.data.aromatic_ring_count import AromaticRingCount
 
 # Maps task names to their implementing classes
 TASK_REGISTRY: dict[str, type[Parsing]] = {
@@ -24,6 +29,11 @@ TASK_REGISTRY: dict[str, type[Parsing]] = {
     "stereocenter": Stereocenter,
     "atom_degree": AtomDegree,
     "topological_distance": TopologicalDistance,
+    "molecular_formula": MolecularFormula,
+    "rotatable_bonds": RotatableBonds,
+    "hbond_donors": HBondDonors,
+    "max_atom_degree": MaxAtomDegree,
+    "aromatic_ring_count": AromaticRingCount,
 }
 
 
