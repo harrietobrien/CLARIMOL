@@ -12,7 +12,12 @@ output/
 output_dcc/
 
 paper/
-figures/
+
+# Figures: track scripts, ignore generated images
+figures/*.png
+figures/*.svg
+figures/*.pdf
+figures/__pycache__/
 *.png
 *.svg
 *.pdf

@@ -318,68 +318,46 @@ def generate_figure(
                     error_kw={"linewidth": 0.6},
                 )
 
-            # Delta annotation at top of MLP bar (fine-tuned only)
-            delta = ft_mlp - ft_lin
-            if not np.isnan(delta) and abs(delta) > 0.005:
-                sign = "+" if delta > 0 else ""
-                mlp_top = max(ft_mlp + ft_mlp_std, 0)
-                ax.text(
-                    x_positions[1],
-                    min(mlp_top + 0.04, 1.0),
-                    f"{sign}{delta:.2f}",
-                    ha="center",
-                    va="bottom",
-                    fontsize=5.5,
-                    color="#333333",
-                    fontweight="bold",
-                )
+            # Delta annotations removed for cleaner presentation
 
             # Formatting
             ax.set_xticks(x_positions)
-            ax.set_xticklabels(x_labels, fontsize=6)
-            ax.set_ylim(-0.15, 1.15)
+            ax.set_xticklabels(x_labels, fontsize=8)
+            ax.set_ylim(-0.7, 1.15)
             ax.axhline(0, color="#CCCCCC", linestyle="--", linewidth=0.4)
 
             # Column titles (top row only)
             if row == 0:
-                ax.set_title(prop_label, fontsize=8)
+                ax.set_title(prop_label, fontsize=9, fontweight="bold")
 
             # Row labels (left column only)
             if col == 0:
-                ax.set_ylabel(task_label, fontsize=7.5, fontweight="bold")
+                ax.set_ylabel(task_label, fontsize=9, fontweight="bold")
 
-            # Y-axis label (leftmost column, middle row)
-            if col == 0 and row == n_tasks // 2:
-                ax.text(
-                    -0.55, 0.5, "$R^2$ (5-fold CV)",
-                    transform=ax.transAxes,
-                    rotation=90,
-                    va="center",
-                    ha="center",
-                    fontsize=8,
-                )
+            # Y-axis label removed — merged with Parsing Task label below
 
-    # Shared legend
+    # Shared legend — use Patches to show solid vs hatched style
+    from matplotlib.patches import Patch
     legend_elements = [
-        Line2D([0], [0], color="#666666", marker="s", markersize=6,
-               markerfacecolor="#666666", alpha=0.85, linewidth=0, label="Fine-tuned"),
+        Patch(facecolor="#666666", alpha=0.85, edgecolor="white", label="Fine-tuned"),
     ]
     if bl_results:
         legend_elements.append(
-            Line2D([0], [0], color="#666666", marker="s", markersize=6,
-                   markerfacecolor="#666666", alpha=0.3, linewidth=0, label="Untrained"),
+            Patch(facecolor="#666666", alpha=0.3, edgecolor="white", hatch="///", label="Untrained"),
         )
 
     fig.legend(
         handles=legend_elements,
         loc="upper center",
         ncol=2,
-        fontsize=7,
+        fontsize=8,
         bbox_to_anchor=(0.5, 1.02),
         frameon=False,
     )
 
     fig.tight_layout(rect=[0.03, 0, 1, 0.97], h_pad=1.0, w_pad=0.6)
+
+    fig.text(0.01, 0.5, "Parsing Task — $R^2$ (5-Fold CV)", va="center", rotation="vertical", fontsize=10)
 
     output_path = Path(output_path)
     for ext in ("png", "svg"):
@@ -443,6 +421,11 @@ def main():
         default="figures/fig_nonlinear_probes",
         help="Path prefix for figure output (extensions added automatically).",
     )
+    parser.add_argument(
+        "--figure-only",
+        action="store_true",
+        help="Regenerate figure from cached JSON results without re-running probes.",
+    )
     args = parser.parse_args()
 
     # Resolve paths relative to project root
@@ -451,6 +434,20 @@ def main():
     bl_path = project_root / args.baseline
     json_path = project_root / args.output_json
     fig_path = project_root / args.output_figure
+
+    if args.figure_only:
+        if not json_path.exists():
+            _log(f"Cached results not found: {json_path}")
+            sys.exit(1)
+        _log(f"Loading cached results from {json_path}...")
+        with open(json_path) as f:
+            cached = json.load(f)
+        ft_results = cached["finetuned"]
+        bl_results = cached.get("baseline")
+        _log("Generating figure from cached results...")
+        fig_path.parent.mkdir(parents=True, exist_ok=True)
+        generate_figure(ft_results, bl_results, fig_path)
+        return
 
     if not ft_path.exists():
         _log(f"Fine-tuned data not found: {ft_path}")

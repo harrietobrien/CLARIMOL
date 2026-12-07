@@ -195,47 +195,59 @@ def plot_cka_analysis(
     per_task_cosine: dict[str, float],
     results: dict,
 ) -> None:
-    """Generate the CKA analysis figure with three panels."""
+    """Generate the CKA analysis figure with two panels.
+
+    Panel (a): Pairwise CKA heatmap across fine-tuned layers.
+    Panel (b): CKA vs depth with cross-model comparison.
+    Per-task cosine similarities (former panel c) are reported textually.
+    """
     apply_style()
 
-    fig, axes = plt.subplots(1, 3, figsize=(DOUBLE_COL, DOUBLE_COL * 0.35))
-    ax_heatmap, ax_depth, ax_cosine = axes
+    fig, (ax_heatmap, ax_depth) = plt.subplots(
+        1, 2, figsize=(DOUBLE_COL * 1.2, DOUBLE_COL * 0.5),
+        gridspec_kw={"width_ratios": [1.4, 0.8], "wspace": 0.25},
+    )
 
     # Panel A: Pairwise CKA heatmap
     n_layers = len(available_layers)
     im = ax_heatmap.imshow(
         cka_matrix,
-        cmap="YlOrRd",
+        cmap="YlGnBu",
         vmin=0,
         vmax=1,
         aspect="equal",
         interpolation="nearest",
     )
     ax_heatmap.set_xticks(range(n_layers))
-    ax_heatmap.set_xticklabels(available_layers, fontsize=5.5)
+    ax_heatmap.set_xticklabels(available_layers, fontsize=7)
     ax_heatmap.set_yticks(range(n_layers))
-    ax_heatmap.set_yticklabels(available_layers, fontsize=5.5)
+    ax_heatmap.set_yticklabels(available_layers, fontsize=7)
     ax_heatmap.set_xlabel("Layer")
     ax_heatmap.set_ylabel("Layer")
-    ax_heatmap.set_title("(a) Pairwise CKA (fine-tuned)", fontsize=8)
+    ax_heatmap.set_title("A. Pairwise CKA (Fine-Tuned)", fontsize=10, fontweight="bold", loc="left", pad=12)
 
     # Restore spines for heatmap
     for spine in ax_heatmap.spines.values():
         spine.set_visible(True)
         spine.set_linewidth(0.3)
 
-    cbar = fig.colorbar(im, ax=ax_heatmap, shrink=0.8, pad=0.04)
-    cbar.ax.tick_params(labelsize=5.5)
-    cbar.set_label("CKA", fontsize=7)
+    # White gridlines between cells
+    for i in range(n_layers + 1):
+        ax_heatmap.axhline(y=i - 0.5, color="white", linewidth=1.0)
+        ax_heatmap.axvline(x=i - 0.5, color="white", linewidth=1.0)
+
+    cbar = fig.colorbar(im, ax=ax_heatmap, shrink=0.85, pad=0.04)
+    cbar.ax.tick_params(labelsize=6.5)
+    cbar.set_label("CKA", fontsize=8)
 
     # Annotate cells
     for i in range(n_layers):
         for j in range(n_layers):
             val = cka_matrix[i, j]
-            text_color = "white" if val > 0.65 else "black"
+            text_color = "white" if val > 0.6 else "black"
             ax_heatmap.text(
                 j, i, f"{val:.2f}",
-                ha="center", va="center", fontsize=4.2, color=text_color,
+                ha="center", va="center", fontsize=5.5, color=text_color,
             )
 
     # Panel B: CKA vs depth (layer 0 as reference)
@@ -245,7 +257,7 @@ def plot_cka_analysis(
 
     ax_depth.plot(
         layers_sorted, cka_values,
-        color=PALETTE["blue"], linewidth=1.5, marker="o", markersize=3.5,
+        color=PALETTE["blue"], linewidth=1.8, marker="o", markersize=5,
         zorder=3,
     )
     ax_depth.fill_between(
@@ -256,37 +268,22 @@ def plot_cka_analysis(
     cross_cka = results["cross_model_cka_final_layer"]
     ax_depth.plot(
         31, cross_cka,
-        marker="*", markersize=8, color=PALETTE["red"], zorder=5,
+        marker="*", markersize=10, color="#E00000", zorder=5,
         label=f"Cross-model (layer 31): {cross_cka:.3f}",
     )
 
     ax_depth.set_xlabel("Layer")
-    ax_depth.set_ylabel("CKA with layer 0")
-    ax_depth.set_title("(b) Representational drift", fontsize=8)
+    ax_depth.set_ylabel("CKA with Layer 0")
+    ax_depth.set_title("B. Representational Drift", fontsize=10, fontweight="bold", loc="left", pad=12)
     ax_depth.set_xticks(layers_sorted[::2])
     ax_depth.set_ylim(0, 1.05)
-    ax_depth.legend(fontsize=5.5, loc="lower left")
+    # Arrow annotation for baseline point instead of legend
+    ax_depth.annotate(f"BL: {cross_cka:.3f}", xy=(31, cross_cka),
+                      xytext=(16, cross_cka + 0.15), fontsize=10, color="#E00000",
+                      fontweight="bold",
+                      arrowprops=dict(arrowstyle="-", color="#E00000", linewidth=1.0))
 
-    # Panel C: Per-task cosine similarity
-    cos_values = [per_task_cosine[t] for t in TASKS]
-    colors = [TASK_COLOR_MAP[t] for t in TASKS]
-
-    bars = ax_cosine.barh(
-        range(len(TASKS)), cos_values,
-        color=colors, edgecolor="white", linewidth=0.3, height=0.65,
-    )
-    ax_cosine.set_yticks(range(len(TASKS)))
-    ax_cosine.set_yticklabels(TASK_LABELS, fontsize=6.5)
-    ax_cosine.set_xlabel("Cosine similarity")
-    ax_cosine.set_title("(c) Fine-tuned vs. baseline (layer 31)", fontsize=8)
-    ax_cosine.set_xlim(0, 1.05)
-    ax_cosine.invert_yaxis()
-
-    # Annotate bars
-    for i, v in enumerate(cos_values):
-        ax_cosine.text(v + 0.01, i, f"{v:.3f}", va="center", fontsize=5.5)
-
-    fig.tight_layout(pad=1.0, w_pad=2.0)
+    fig.tight_layout(pad=1.0)
 
     out_prefix = PROJECT_ROOT / "figures" / "fig_cka_analysis"
     for ext in ("png", "svg"):
@@ -294,6 +291,12 @@ def plot_cka_analysis(
         fig.savefig(out_path)
         print(f"Saved {out_path}")
     plt.close(fig)
+
+    # Report former panel (c) textually
+    print("\nPer-task cosine similarity (fine-tuned vs baseline, layer 31):")
+    for task, label in zip(TASKS, TASK_LABELS):
+        print(f"  {label}: {per_task_cosine[task]:.3f}")
+    print(f"  Global: {results['global_cosine_similarity_final_layer']:.3f}")
 
 
 def tost_paired(
@@ -458,8 +461,8 @@ def plot_tost_equivalence(tost_data: dict) -> None:
     apply_style()
 
     fig, (ax_tost, ax_tasks) = plt.subplots(
-        1, 2, figsize=(DOUBLE_COL, DOUBLE_COL * 0.38),
-        gridspec_kw={"width_ratios": [1.2, 1]},
+        1, 2, figsize=(DOUBLE_COL * 1.3, DOUBLE_COL * 0.45),
+        gridspec_kw={"width_ratios": [1.1, 1], "wspace": 0.25},
     )
 
     tost_results = tost_data["tost_results"]
@@ -472,14 +475,20 @@ def plot_tost_equivalence(tost_data: dict) -> None:
     p_values = []
     equivalences = []
 
+    # Match fig 9A legend: markers + colors per ordering
+    COND_MARKERS = {"easy-hard": "o", "hard-easy": "s", "random": "D", "none": "^"}
+    COND_COLORS = {"easy-hard": "#FF6B6B", "hard-easy": "#4ECDC4",
+                   "random": "#A855F7", "none": "#F59E0B"}
+
+    pair_orderings = []
     for key, result in tost_results.items():
         o1, o2 = key.split("_vs_")
-        pair_labels.append(f"{o1}\nvs {o2}")
+        pair_orderings.append((o1, o2))
         mean_diffs.append(result["mean_diff"])
         p_values.append(result["p_tost"])
         equivalences.append(result["equivalent"])
 
-    y_pos = np.arange(len(pair_labels))
+    y_pos = np.arange(len(pair_orderings))
 
     # Equivalence region shading
     ax_tost.axvspan(-delta, delta, color=PALETTE["green"], alpha=0.12, zorder=0)
@@ -507,26 +516,35 @@ def plot_tost_equivalence(tost_data: dict) -> None:
         label = f"{p_str} {'*' if equiv else ''}"
         ax_tost.text(
             max(abs(md) + se + 0.003, delta + 0.005), i, label.strip(),
-            va="center", fontsize=5.5, color=color,
+            va="center", fontsize=8, color=color, fontweight="bold",
         )
 
     ax_tost.set_yticks(y_pos)
-    ax_tost.set_yticklabels(pair_labels, fontsize=5.5)
-    ax_tost.set_xlabel("Mean accuracy difference")
-    ax_tost.set_title("(a) TOST equivalence test", fontsize=8)
+    ax_tost.set_yticklabels([""] * len(y_pos))  # blank text labels
+    # Draw marker-pair symbols on y-axis with thin black outlines
+    import matplotlib.transforms as mtransforms
+    for i, (o1, o2) in enumerate(pair_orderings):
+        # Use blended transform: x in axes fraction, y in data coords
+        trans = mtransforms.blended_transform_factory(ax_tost.transAxes, ax_tost.transData)
+        ax_tost.scatter(-0.15, i, marker=COND_MARKERS[o1], s=80,
+                        color=COND_COLORS[o1], edgecolors="black", linewidths=0.5,
+                        transform=trans, clip_on=False, zorder=10)
+        ax_tost.text(-0.09, i, " vs. ", fontsize=8, color="black",
+                     transform=trans, ha="center", va="center", clip_on=False)
+        ax_tost.scatter(-0.03, i, marker=COND_MARKERS[o2], s=80,
+                        color=COND_COLORS[o2], edgecolors="black", linewidths=0.5,
+                        transform=trans, clip_on=False, zorder=10)
+    ax_tost.set_xlabel("Mean Accuracy Difference")
+    ax_tost.set_title("A. TOST Equivalence Test", fontsize=8, fontweight="bold", loc="left")
     ax_tost.invert_yaxis()
 
     # Set symmetric x-limits
     max_extent = max(abs(md) + 0.03 for md in mean_diffs)
     max_extent = max(max_extent, delta + 0.04)
-    ax_tost.set_xlim(-max_extent, max_extent + 0.03)
+    ax_tost.set_xlim(-0.03, 0.05)
 
-    # Legend for equivalence region
-    ax_tost.text(
-        0, len(pair_labels) + 0.3,
-        f"Shaded region: equivalence margin ({chr(177)}{delta})",
-        fontsize=5.5, ha="center", color=PALETTE["green"], style="italic",
-    )
+    # Equivalence margin is conveyed by the shaded band and dashed lines;
+    # no additional text annotation needed.
 
     # Panel B: Per-task accuracy across orderings
     ordering_labels = {
@@ -535,7 +553,7 @@ def plot_tost_equivalence(tost_data: dict) -> None:
         "random": "Random",
         "none": "None",
     }
-    ordering_colors = [PALETTE["blue"], PALETTE["orange"], PALETTE["green"], PALETTE["red"]]
+    ordering_colors = ["#FF6B6B", "#4ECDC4", "#A855F7", "#F59E0B"]  # match fig 9
 
     x_pos = np.arange(len(TASKS))
     width = 0.18
@@ -551,17 +569,19 @@ def plot_tost_equivalence(tost_data: dict) -> None:
 
     ax_tasks.set_xticks(x_pos)
     ax_tasks.set_xticklabels(TASK_SHORT, fontsize=6.5)
+    ax_tasks.set_xlabel("Parsing Task")
     ax_tasks.set_ylabel("Accuracy")
-    ax_tasks.set_title("(b) Per-task accuracy by ordering", fontsize=8)
-    ax_tasks.set_ylim(0.6, 1.02)
-    ax_tasks.legend(fontsize=5.5, ncol=2, loc="lower right")
+    ax_tasks.set_title("B. Per-Task Accuracy by Ordering", fontsize=8, fontweight="bold", loc="left")
+    ax_tasks.set_ylim(0.65, 1.02)
+    ax_tasks.legend(fontsize=8, ncol=1, loc="upper right")
 
-    fig.tight_layout(pad=1.0, w_pad=2.0)
+    fig.subplots_adjust(left=0.15)
+    fig.tight_layout(pad=1.5, w_pad=2.0, rect=[0.08, 0, 1, 1])
 
     out_prefix = PROJECT_ROOT / "figures" / "fig_tost_equivalence"
     for ext in ("png", "svg"):
         out_path = f"{out_prefix}.{ext}"
-        fig.savefig(out_path)
+        fig.savefig(out_path, bbox_inches="tight", pad_inches=0.15)
         print(f"Saved {out_path}")
     plt.close(fig)
 
