@@ -9,7 +9,8 @@
 
 cd ~/storage/CLARIMOL
 
-source /work/gc237/conda_envs/clarimol/bin/activate
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate /work/gc237/conda_envs/clarimol
 
 python3 figures/fig_probing_enhanced.py \
     --input output/probing/llama_representations.npz \
