@@ -13,14 +13,42 @@ output_dcc/
 
 paper/
 
-# Figures: track scripts, ignore generated images
-figures/*.png
-figures/*.svg
-figures/*.pdf
-figures/__pycache__/
+# Images (all directories)
 *.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.tif
+*.ico
+*.webp
 *.svg
+*.eps
+
+# Documents
 *.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.odt
+*.ods
+*.odp
+
+# Backups
+*.bak
+*~
+*.swp
+*.swo
+backup/
+backups/
+
+# Figure script caches
+figures/__pycache__/
+figures/original/__pycache__/
 
 # Any logs
 *.log
